@@ -49,7 +49,7 @@ const userSchema = new mongoose.Schema({
     enabled: { type: Boolean, default: false },
     startDate: Date,                                  // go-live / billing start
     monthlyAmount: { type: Number, default: 1000 },  // ₹ per month
-    graceDays: { type: Number, default: 5 },         // days past due before lock
+    graceDays: { type: Number, default: 0 },         // days past due before lock (0 = lock on due date)
     payLinkId: String,                               // last Razorpay payment-link id (webhook match)
     payments: [{
       type: { type: String, enum: ['setup', 'monthly'], required: true },

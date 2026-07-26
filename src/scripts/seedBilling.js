@@ -44,7 +44,7 @@ async function main() {
   const monthly = Number(args.monthly || 1000);
   const setup = Number(args.setup || 10000);
   const monthsPaid = Number(args.months || 6);
-  const grace = Number(args.grace || 5);
+  const grace = args.grace !== undefined ? Number(args.grace) : 0; // 0 = no grace, lock on due date
 
   const payments = [{ type: 'setup', amount: setup, paidAt: start, ref: 'initial-website', method: 'manual' }];
   for (let i = 0; i < monthsPaid; i++) {
