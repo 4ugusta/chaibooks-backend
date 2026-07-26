@@ -34,7 +34,8 @@ app.use(cors({
 }));
 app.use(helmet());
 app.use(compression());
-app.use(express.json());
+// Capture the raw body so the Razorpay webhook can verify its HMAC signature.
+app.use(express.json({ verify: (req, res, buf) => { req.rawBody = buf; } }));
 app.use(express.urlencoded({ extended: true }));
 
 // Logging
@@ -42,28 +43,23 @@ if (process.env.NODE_ENV === 'development') {
   app.use(morgan('dev'));
 }
 
-// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-// Set to false to re-enable the API
-const APP_ON_HOLD = false;
-// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// Subscription enforcement: data routes require an active subscription.
+// (Replaces the old manual APP_ON_HOLD kill-switch with real, per-user billing.)
+const { protect } = require('./middleware/auth');
+const { requireActiveSubscription } = require('./middleware/subscription');
+const gate = [protect, requireActiveSubscription];
 
-// Block all API requests when app is on hold
-if (APP_ON_HOLD) {
-  app.use('/api', (req, res) => {
-    res.status(503).json({
-      message: 'ChaiBooks is temporarily on hold. Please clear your outstanding balance to resume service.',
-      contact: 'b.augusta1103@gmail.com'
-    });
-  });
-}
-
-// Routes
+// Auth + billing are NEVER gated — a suspended client must still be able to log in,
+// view their balance, and pay to restore access.
 app.use('/api/auth', require('./routes/auth'));
-app.use('/api/customers', require('./routes/customers'));
-app.use('/api/items', require('./routes/items'));
-app.use('/api/invoices', require('./routes/invoices'));
-app.use('/api/transactions', require('./routes/transactions'));
-app.use('/api/reports', require('./routes/reports'));
+app.use('/api/billing', require('./routes/billing'));
+
+// Data routes — locked when the subscription is suspended.
+app.use('/api/customers', gate, require('./routes/customers'));
+app.use('/api/items', gate, require('./routes/items'));
+app.use('/api/invoices', gate, require('./routes/invoices'));
+app.use('/api/transactions', gate, require('./routes/transactions'));
+app.use('/api/reports', gate, require('./routes/reports'));
 
 // Health check
 app.get('/health', (req, res) => {
