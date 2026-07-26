@@ -45,6 +45,26 @@ function computeBilling(billing, now = new Date()) {
     status = now.getTime() > graceUntil.getTime() ? 'suspended' : 'past_due';
   }
 
+  // Full ledger — setup + one row per monthly period from start to now, marked paid vs due.
+  // Lets the client see exactly which payments are done and which invoice isn't cleared.
+  const ledger = [];
+  if (setup) {
+    ledger.push({ kind: 'setup', label: 'Initial website (setup)', amount: setup.amount, status: 'paid', paidAt: setup.paidAt });
+  }
+  for (let k = 1; k <= periodsBegun; k++) {
+    const periodStart = addMonths(start, k - 1);
+    const periodEnd = addMonths(start, k);
+    const paid = k <= monthsPaid;
+    const pay = paid ? monthlyPayments[k - 1] : null;
+    ledger.push({
+      kind: 'monthly', month: k, label: `Month ${k}`,
+      periodStart, periodEnd, amount: monthly,
+      status: paid ? 'paid' : 'due',
+      paidAt: pay ? pay.paidAt : null,
+      ref: pay ? pay.ref : null,
+    });
+  }
+
   return {
     enabled: true,
     status,                          // 'active' | 'past_due' | 'suspended'
@@ -60,6 +80,7 @@ function computeBilling(billing, now = new Date()) {
     graceDays: grace,
     graceUntil,
     paidThrough: addMonths(start, monthsPaid), // start of the first unpaid period
+    ledger,
   };
 }
 
