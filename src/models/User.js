@@ -42,6 +42,24 @@ const userSchema = new mongoose.Schema({
     type: String,
     enum: ['active', 'inactive'],
     default: 'active'
+  },
+  // Subscription billing. Disabled by default — only enabled for paying clients
+  // via the seed script, so existing/admin accounts are never gated.
+  billing: {
+    enabled: { type: Boolean, default: false },
+    startDate: Date,                                  // go-live / billing start
+    monthlyAmount: { type: Number, default: 1000 },  // ₹ per month
+    graceDays: { type: Number, default: 5 },         // days past due before lock
+    payLinkId: String,                               // last Razorpay payment-link id (webhook match)
+    payments: [{
+      type: { type: String, enum: ['setup', 'monthly'], required: true },
+      amount: Number,
+      periodStart: Date,
+      periodEnd: Date,
+      paidAt: Date,
+      ref: String,                                   // razorpay id / manual note
+      method: { type: String, default: 'razorpay' }
+    }]
   }
 }, {
   timestamps: true
