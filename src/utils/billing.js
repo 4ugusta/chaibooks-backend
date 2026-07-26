@@ -25,7 +25,7 @@ function computeBilling(billing, now = new Date()) {
 
   const monthly = billing.monthlyAmount || 1000;
   const start = new Date(billing.startDate);
-  const grace = Number.isFinite(billing.graceDays) ? billing.graceDays : 5;
+  const grace = Number.isFinite(billing.graceDays) ? billing.graceDays : 0;
   const allPayments = billing.payments || [];
   const monthlyPayments = allPayments.filter((p) => p.type === 'monthly');
   const setup = allPayments.find((p) => p.type === 'setup') || null;
